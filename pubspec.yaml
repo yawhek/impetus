@@ -1,5 +1,5 @@
 name: impetus
-description: A new Flutter project.
+description: Applicazione mobile Flutter per analisi cinematica nella kickboxing.
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -10,6 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  hive_flutter: ^1.1.0
+  flutter_riverpod: ^2.6.1
+  flutter_secure_storage: ^9.0.0
 
 dev_dependencies:
   flutter_test:
