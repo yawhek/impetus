@@ -1,0 +1,36 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "impetus (locale)",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "impetus (cloud .env)",
+            "request": "launch",
+            "type": "dart",
+            "toolArgs": [
+                "--dart-define-from-file=.env.dart.json"
+            ]
+        },
+        {
+            "name": "impetus (profile mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "toolArgs": [
+                "--dart-define-from-file=.env.dart.json"
+            ]
+        },
+        {
+            "name": "impetus (release mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release",
+            "toolArgs": [
+                "--dart-define-from-file=.env.dart.json"
+            ]
+        }
+    ]
+}

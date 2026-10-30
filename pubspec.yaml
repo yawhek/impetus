@@ -13,6 +13,10 @@ dependencies:
 
   hive_flutter: ^1.1.0
   flutter_riverpod: ^2.6.1
+  firebase_core: ^4.9.0
+  firebase_auth: ^6.5.1
+  cloud_firestore: ^6.4.1
+
   flutter_secure_storage: ^9.0.0
 
 dev_dependencies:
