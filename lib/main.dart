@@ -7,6 +7,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:impetus/core/globals.dart';
 import 'package:impetus/core/ui_constants.dart';
+import 'package:impetus/features/auth/providers/auth_provider.dart';
+import 'package:impetus/features/auth/screens/login_screen.dart';
 import 'package:impetus/firebase_options.dart';
 Future<HiveAesCipher> _initEncryptedHive() async {
   await Hive.initFlutter();
@@ -82,8 +84,62 @@ class ImpetusApp extends StatelessWidget {
         scaffoldBackgroundColor: UIConstants.deepBlack,
         cardColor: UIConstants.cardGrey,
         useMaterial3: true,
-              ),
-      home: const MainScreen(),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            elevation: 8,
+            backgroundColor: UIConstants.primaryCyan,
+            foregroundColor: Colors.black,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            textStyle: const TextStyle(
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
+              fontSize: 16,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: UIConstants.surfaceGrey,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: UIConstants.primaryCyan),
+          ),
+          labelStyle: const TextStyle(color: Colors.white70),
+        ),
+      ),
+      home: const AuthWrapper(),
+    );
+  }
+}
+
+class AuthWrapper extends ConsumerWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authStateChangesProvider);
+    final isGuest = ref.watch(isGuestProvider);
+    if (isGuest) return const MainScreen();
+    return authState.when(
+      data: (user) => user != null ? const MainScreen() : const LoginScreen(),
+      loading: () => const Scaffold(
+        backgroundColor: UIConstants.deepBlack,
+        body: Center(
+          child: CircularProgressIndicator(color: UIConstants.primaryCyan),
+        ),
+      ),
+      error: (e, trace) => Scaffold(
+        backgroundColor: UIConstants.deepBlack,
+        body: Center(
+          child: Text('Errore: $e', style: const TextStyle(color: Colors.red)),
+        ),
+      ),
     );
   }
 }
