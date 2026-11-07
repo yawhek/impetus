@@ -14,6 +14,32 @@ final authStateChangesProvider = StreamProvider<User?>((ref) {
 
 final isGuestProvider = StateProvider<bool>((ref) => false);
 
+String _mapFirebaseAuthError(FirebaseAuthException e, String fallback) {
+  switch (e.code) {
+    case 'invalid-email':
+      return "L'indirizzo email non è valido.";
+    case 'user-disabled':
+      return 'Questo account è stato disabilitato.';
+    case 'user-not-found':
+      return 'Nessun account trovato con questa email.';
+    case 'wrong-password':
+    case 'invalid-credential':
+      return 'Email o password non corretti.';
+    case 'email-already-in-use':
+      return 'Esiste già un account registrato con questa email.';
+    case 'weak-password':
+      return 'La password è troppo debole (minimo 6 caratteri).';
+    case 'operation-not-allowed':
+      return 'Metodo di accesso non abilitato.';
+    case 'too-many-requests':
+      return 'Troppi tentativi falliti. Riprova tra qualche minuto.';
+    case 'network-request-failed':
+      return 'Errore di rete. Controlla la connessione Internet.';
+    default:
+      return fallback;
+  }
+}
+
 class AuthController extends StateNotifier<AsyncValue<void>> {
   AuthController(this._auth, this._ref) : super(const AsyncData(null));
 
@@ -21,46 +47,94 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
   final Ref _ref;
 
   Future<void> signInWithEmailAndPassword(String email, String password) async {
-    var auth = _auth;
-    if (auth == null) return;
-    state = const AsyncValue.loading();
+    final auth = _auth;
+    if (auth == null) {
+      state = AsyncError(
+        'Servizi cloud non configurati su questo dispositivo. Usa Entra come Ospite.',
+        StackTrace.current,
+      );
+      return;
+    }
+
+    state = const AsyncLoading();
     try {
       await auth.signInWithEmailAndPassword(email: email, password: password);
+      if (!mounted) return;
       _ref.read(isGuestProvider.notifier).state = false;
-      state = const AsyncValue.data(null);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      state = const AsyncData(null);
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      state = AsyncError(
+        _mapFirebaseAuthError(e, 'Credenziali non valide.'),
+        StackTrace.current,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      state = AsyncError(
+        'Errore di connessione. Verifica la rete.',
+        StackTrace.current,
+      );
     }
   }
 
   Future<void> signUpWithEmailAndPassword(String email, String password) async {
-    var auth = _auth;
-    if (auth == null) return;
-    state = const AsyncValue.loading();
+    final auth = _auth;
+    if (auth == null) {
+      state = AsyncError(
+        'Registrazione non disponibile senza configurazione Firebase.',
+        StackTrace.current,
+      );
+      return;
+    }
+
+    state = const AsyncLoading();
     try {
       await auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
+      if (!mounted) return;
       _ref.read(isGuestProvider.notifier).state = false;
-      state = const AsyncValue.data(null);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      state = const AsyncData(null);
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      state = AsyncError(
+        _mapFirebaseAuthError(e, 'Errore durante la registrazione.'),
+        StackTrace.current,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      state = AsyncError(
+        'Impossibile completare la registrazione.',
+        StackTrace.current,
+      );
     }
   }
 
   Future<void> signInAsGuest() async {
-    state = const AsyncValue.loading();
+    final auth = _auth;
+    state = const AsyncLoading();
     try {
-      await _auth?.signInAnonymously();
-    } catch (_) {}
+      await auth?.signInAnonymously();
+    } catch (_) {
+      // Fallback locale se l'accesso anonimo remoto non è disponibile
+    }
+    if (!mounted) return;
     _ref.read(isGuestProvider.notifier).state = true;
-    state = const AsyncValue.data(null);
+    state = const AsyncData(null);
   }
 
   Future<void> signOut() async {
-    _ref.read(isGuestProvider.notifier).state = false;
-    await _auth?.signOut();
+    state = const AsyncLoading();
+    try {
+      await _auth?.signOut();
+      if (!mounted) return;
+      _ref.read(isGuestProvider.notifier).state = false;
+      state = const AsyncData(null);
+    } catch (e) {
+      if (!mounted) return;
+      state = AsyncError("Errore durante il logout: $e", StackTrace.current);
+    }
   }
 }
 
