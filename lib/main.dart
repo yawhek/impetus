@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:impetus/core/globals.dart';
+import 'package:impetus/core/services/sync_service.dart';
 import 'package:impetus/core/ui_constants.dart';
 import 'package:impetus/features/auth/providers/auth_provider.dart';
 import 'package:impetus/features/auth/screens/login_screen.dart';
@@ -123,9 +125,26 @@ class AuthWrapper extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<AsyncValue<User?>>(authStateChangesProvider, (previous, next) {
+      next.whenData((user) async {
+        if (user == null) return;
+        if (user.isAnonymous) {
+          ref.read(isGuestProvider.notifier).state = true;
+          return;
+        }
+        await SyncService.fetchAllFromFirestore(
+          ref.read(profileBoxProvider),
+        );
+      });
+    });
+
     final authState = ref.watch(authStateChangesProvider);
     final isGuest = ref.watch(isGuestProvider);
-    if (isGuest) return const MainScreen();
+
+    if (isGuest) {
+      return const MainScreen();
+    }
+
     return authState.when(
       data: (user) => user != null ? const MainScreen() : const LoginScreen(),
       loading: () => const Scaffold(
