@@ -49,6 +49,10 @@ class OneEuroFilter {
   double? _prevRawValue;
 
   double filter(double value, [double? timestampSeconds]) {
+    if (!value.isFinite) {
+      return _xFilter.isInitialized ? _xFilter.s : 0.0;
+    }
+
     final now = timestampSeconds ??
         (DateTime.now().microsecondsSinceEpoch / 1000000.0);
 
