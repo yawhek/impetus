@@ -1,8 +1,8 @@
-import "package:cloud_firestore/cloud_firestore.dart";
-import "package:firebase_auth/firebase_auth.dart";
-import "package:firebase_core/firebase_core.dart";
-import "package:flutter/foundation.dart";
-import "package:hive_flutter/hive_flutter.dart";
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 // Sincronizzazione tra box Hive locali e Firestore
 class SyncService {
@@ -11,54 +11,54 @@ class SyncService {
 
   static Future<void> syncUserProfile(Box<dynamic> profileBox) async {
     if (Firebase.apps.isEmpty || !profileBox.isOpen) return;
-    var user = _auth.currentUser;
+    final user = _auth.currentUser;
     if (user == null || user.isAnonymous) return;
 
     try {
       final payload = <String, dynamic>{
-        "updatedAt": FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
       };
-      final dynamic height = profileBox.get("height");
-      final dynamic weight = profileBox.get("weight");
-      if (height != null) payload["height"] = height;
-      if (weight != null) payload["weight"] = weight;
+      final dynamic height = profileBox.get('height');
+      final dynamic weight = profileBox.get('weight');
+      if (height != null) payload['height'] = height;
+      if (weight != null) payload['weight'] = weight;
 
       await _firestore
-          .collection("users")
+          .collection('users')
           .doc(user.uid)
           .set(payload, SetOptions(merge: true));
     } catch (e) {
-      debugPrint("SyncService Error [Profile]: $e");
+      debugPrint('SyncService Error [Profile]: $e');
     }
   }
 
   static Future<String> fetchAllFromFirestore(Box<dynamic> profileBox) async {
-    if (Firebase.apps.isEmpty) return "Firebase non configurato.";
+    if (Firebase.apps.isEmpty) return 'Firebase non configurato.';
     final user = _auth.currentUser;
-    if (user == null) return "ERRORE: Utente non loggato.";
-    if (user.isAnonymous) return "GUEST: Sincronizzazione non necessaria.";
+    if (user == null) return 'ERRORE: Utente non loggato.';
+    if (user.isAnonymous) return 'GUEST: Sincronizzazione non necessaria.';
 
     final uid = user.uid;
 
     try {
-      final profileDoc = await _firestore.collection("users").doc(uid).get();
+      final profileDoc = await _firestore.collection('users').doc(uid).get();
       if (_auth.currentUser?.uid != uid) {
-        return "Sincronizzazione annullata per cambio account.";
+        return 'Sincronizzazione annullata per cambio account.';
       }
       if (profileDoc.exists && profileDoc.data() != null) {
         final profileData = _sanitizeFirestoreData(profileDoc.data()!);
-        profileData.remove("lastSync");
-        profileData.remove("updatedAt");
+        profileData.remove('lastSync');
+        profileData.remove('updatedAt');
 
         await profileBox.clear();
         await profileBox.putAll(profileData);
         await profileBox.flush();
-        return "Successo: profilo recuperato.";
+        return 'Successo: profilo recuperato.';
       }
-      return "Nessun dato remoto presente.";
+      return 'Nessun dato remoto presente.';
     } catch (e) {
-      debugPrint("SyncService Fetch Error: $e");
-      return "Errore recupero cloud: $e";
+      debugPrint('SyncService Fetch Error: $e');
+      return 'Errore recupero cloud: $e';
     }
   }
 

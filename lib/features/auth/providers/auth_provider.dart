@@ -133,11 +133,10 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
       state = const AsyncData(null);
     } catch (e) {
       if (!mounted) return;
-      state = AsyncError("Errore durante il logout: $e", StackTrace.current);
+      state = AsyncError('Errore durante il logout: $e', StackTrace.current);
     }
   }
 }
-
 final authControllerProvider =
     StateNotifierProvider<AuthController, AsyncValue<void>>((ref) {
   return AuthController(ref.watch(firebaseAuthProvider), ref);

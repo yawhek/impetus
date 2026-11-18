@@ -16,15 +16,15 @@ Future<HiveAesCipher> _initEncryptedHive() async {
   await Hive.initFlutter();
   const secureStorage = FlutterSecureStorage();
   try {
-    final existing = await secureStorage.read(key: "hive_key");
+    final existing = await secureStorage.read(key: 'hive_key');
     if (existing != null) {
       return HiveAesCipher(base64Url.decode(existing));
     }
     final key = Hive.generateSecureKey();
-    await secureStorage.write(key: "hive_key", value: base64UrlEncode(key));
+    await secureStorage.write(key: 'hive_key', value: base64UrlEncode(key));
     return HiveAesCipher(key);
   } catch (e) {
-    debugPrint("Errore lettura keystore Hive: $e");
+    debugPrint('Errore lettura keystore Hive: $e');
     return HiveAesCipher(Hive.generateSecureKey());
   }
 }
@@ -48,9 +48,9 @@ Future<void> main() async {
 
   final hiveInit = await _initEncryptedHive();
   final openedProfileBox =
-      await Hive.openBox<dynamic>("user_profile", encryptionCipher: hiveInit);
+      await Hive.openBox<dynamic>('user_profile', encryptionCipher: hiveInit);
   final openedHistoryBox =
-      await Hive.openBox<dynamic>("workout_history", encryptionCipher: hiveInit);
+      await Hive.openBox<dynamic>('workout_history', encryptionCipher: hiveInit);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -171,7 +171,7 @@ class MainScreen extends StatelessWidget {
     return const Scaffold(
       body: Center(
         child: Text(
-          "IMPETUS",
+          'IMPETUS',
           style: TextStyle(color: Colors.white, fontSize: 18),
         ),
       ),

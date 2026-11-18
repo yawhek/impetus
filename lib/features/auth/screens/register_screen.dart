@@ -78,7 +78,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text(
-                    "REGISTRAZIONE",
+                    'REGISTRAZIONE',
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w900,
@@ -101,7 +101,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     keyboardType: TextInputType.emailAddress,
                     style: const TextStyle(color: Colors.white),
                     decoration: const InputDecoration(
-                      labelText: "Email",
+                      labelText: 'Email',
                       prefixIcon:
                           Icon(Icons.email, color: UIConstants.primaryCyan),
                     ),
@@ -119,7 +119,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     obscureText: true,
                     style: const TextStyle(color: Colors.white),
                     decoration: const InputDecoration(
-                      labelText: "Password",
+                      labelText: 'Password',
                       prefixIcon:
                           Icon(Icons.lock, color: UIConstants.primaryCyan),
                     ),
@@ -137,7 +137,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     obscureText: true,
                     style: const TextStyle(color: Colors.white),
                     decoration: const InputDecoration(
-                      labelText: "Conferma Password",
+                      labelText: 'Conferma Password',
                       prefixIcon: Icon(
                         Icons.lock_outline,
                         color: UIConstants.primaryCyan,
@@ -146,7 +146,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     validator: (value) {
                       if ((value?.trim() ?? '') !=
                           _passwordController.text.trim()) {
-                        return "Le password non coincidono";
+                        return 'Le password non coincidono';
                       }
                       return null;
                     },
@@ -166,7 +166,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 strokeWidth: 2.5,
                               ),
                             )
-                          : const Text("CREA ACCOUNT"),
+                          : const Text('CREA ACCOUNT'),
                     ),
                   ),
                 ],
