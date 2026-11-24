@@ -1,7 +1,8 @@
 # IMPETUS
 
-Applicazione mobile Flutter dedicata all'analisi cinematica in kickboxing (progetto di tesi triennale, Politecnico di Bari).
+Framework mobile modulare per l'analisi cinematica del movimento umano tramite computer vision on-device (caso d'uso principale: kickboxing).
 
-Stato attuale: configurazione iniziale, autenticazione Firebase Auth/Firestore, archiviazione cifrata Hive e utilita geometriche 2D/3D.
+Stato attuale: archiviazione cifrata Hive, autenticazione e sync profilo Firebase/Firestore, filtro adattivo One Euro (`OneEuroFilter`) e contratto astratto `MovementAnalyzer`.
 
-Prossimi passi: filtraggio temporale dei segnali e pipeline di pose estimation.
+## Riferimenti tecnici
+- Casiez, G., Roussel, N., & Vogel, D. (2012). *1 Euro Filter: A Simple Speed-Based Low-Pass Filter for Noisy Input in Interactive Systems*. ACM CHI '12.
