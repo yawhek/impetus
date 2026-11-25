@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:impetus/core/services/sync_service.dart';
 import 'package:impetus/core/ui_constants.dart';
 import 'package:impetus/features/auth/providers/auth_provider.dart';
 import 'package:impetus/features/auth/screens/login_screen.dart';
+import 'package:impetus/features/training/screens/training_page.dart';
 import 'package:impetus/firebase_options.dart';
 Future<HiveAesCipher> _initEncryptedHive() async {
   await Hive.initFlutter();
@@ -168,13 +170,6 @@ class MainScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Text(
-          'IMPETUS',
-          style: TextStyle(color: Colors.white, fontSize: 18),
-        ),
-      ),
-    );
+    return const TrainingPage();
   }
 }
