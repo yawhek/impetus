@@ -61,5 +61,7 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>L'app utilizza la fotocamera per analizzare in tempo reale la postura e i colpi durante l'allenamento.</string>
 </dict>
 </plist>
