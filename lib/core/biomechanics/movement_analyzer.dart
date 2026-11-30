@@ -1,4 +1,6 @@
-// Punto anatomico 3D normalizzato per frame scheletrici.
+import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
+
+// Punto anatomico 3D normalizzato sui landmark estratti dalla pose estimation.
 class NormalizedPoint3D {
   const NormalizedPoint3D({
     required this.x,
@@ -20,7 +22,23 @@ class MovementPose {
     required this.timestamp,
   });
 
-  final Map<int, NormalizedPoint3D> landmarks;
+  factory MovementPose.fromMlKit(Pose pose, {DateTime? timestamp}) {
+    final mapped = <PoseLandmarkType, NormalizedPoint3D>{
+      for (final entry in pose.landmarks.entries)
+        entry.key: NormalizedPoint3D(
+          x: entry.value.x,
+          y: entry.value.y,
+          z: entry.value.z,
+          likelihood: entry.value.likelihood,
+        ),
+    };
+    return MovementPose(
+      landmarks: mapped,
+      timestamp: timestamp ?? DateTime.now(),
+    );
+  }
+
+  final Map<PoseLandmarkType, NormalizedPoint3D> landmarks;
   final DateTime timestamp;
 }
 
