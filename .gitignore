@@ -45,7 +45,7 @@ app.*.map.json
 .env.dart.json
 firebase.json
 android/app/google-services.json
-ios/Runner/GoogleServiceInfo.plist
+ios/Runner/GoogleService-Info.plist
 
 # IDE
 .vscode/*
