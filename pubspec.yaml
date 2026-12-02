@@ -1,5 +1,5 @@
 name: impetus
-description: Applicazione mobile Flutter per analisi cinematica nella kickboxing.
+description: IMPETUS - Applicazione mobile modulare di Computer Vision basata su MovementAnalyzer per l'analisi biomeccanica del movimento, con kickboxing come caso di studio e demo SquatAnalyzer.
 publish_to: 'none'
 
 version: 1.0.0+1

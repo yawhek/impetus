@@ -41,6 +41,8 @@ class SquatAnalyzer implements MovementAnalyzer<SquatRepEvent> {
   SquatPhase _phase = SquatPhase.standing;
   double _minKneeAngle = 180;
   double _maxTorsoLeanDeg = 0;
+  double? _startHipY;
+  double _maxHipDropCm = 0;
 
   SquatPhase get currentPhase => _phase;
 
@@ -52,6 +54,8 @@ class SquatAnalyzer implements MovementAnalyzer<SquatRepEvent> {
     _phase = SquatPhase.standing;
     _minKneeAngle = 180;
     _maxTorsoLeanDeg = 0;
+    _startHipY = null;
+    _maxHipDropCm = 0;
   }
 
   @override
@@ -72,10 +76,16 @@ class SquatAnalyzer implements MovementAnalyzer<SquatRepEvent> {
         (180.0 / math.pi);
     if (!kneeAngle.isFinite || !torsoLeanDeg.isFinite) return null;
 
+    // Scala lineare approssimata da spalla-caviglia (~82% della statura)
+    final bodySpanPx = (side.ankle.y - side.shoulder.y).abs();
+    final double cmPerPx = bodySpanPx > 20 ? (heightCm * 0.82) / bodySpanPx : 0;
+
     if (_phase == SquatPhase.standing) {
+      _startHipY = side.hip.y;
       if (kneeAngle < _descentStartThreshold) {
         _minKneeAngle = kneeAngle;
         _maxTorsoLeanDeg = torsoLeanDeg;
+        _maxHipDropCm = 0;
         _phase = kneeAngle < _bottomAngleThreshold ? SquatPhase.bottom : SquatPhase.descending;
       }
       return null;
@@ -83,6 +93,10 @@ class SquatAnalyzer implements MovementAnalyzer<SquatRepEvent> {
 
     _minKneeAngle = math.min(_minKneeAngle, kneeAngle);
     _maxTorsoLeanDeg = math.max(_maxTorsoLeanDeg, torsoLeanDeg);
+    if (_startHipY != null && cmPerPx > 0) {
+      final dropCm = math.max<double>(0, (side.hip.y - _startHipY!) * cmPerPx);
+      _maxHipDropCm = math.max(_maxHipDropCm, dropCm);
+    }
 
     if (kneeAngle > _standingAngleThreshold) return _completeRep();
     if (_phase == SquatPhase.descending && kneeAngle < _bottomAngleThreshold) {
@@ -108,7 +122,7 @@ class SquatAnalyzer implements MovementAnalyzer<SquatRepEvent> {
       isValid: error == null,
       minKneeAngle: _minKneeAngle,
       maxTorsoLeanDeg: _maxTorsoLeanDeg,
-      estimatedDepthCm: 0,
+      estimatedDepthCm: _maxHipDropCm,
       errorFeedback: error,
     );
     reset();
