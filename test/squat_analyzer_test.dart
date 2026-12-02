@@ -213,5 +213,67 @@ void main() {
       expect(event.minKneeAngle, greaterThanOrEqualTo(105.0));
       expect(event.errorFeedback, 'Accosciata insufficiente');
     });
+
+    test('segnala inclinazione eccessiva del busto in avanti (> 45°)', () {
+      final analyzer = SquatAnalyzer();
+      final t0 = DateTime(2026, 1, 1, 10);
+
+      analyzer.analyze(
+        _squatPose(
+          timestamp: t0,
+          shoulderX: 200,
+          shoulderY: 100,
+          hipX: 200,
+          hipY: 250,
+          kneeX: 200,
+          kneeY: 380,
+          ankleX: 200,
+          ankleY: 510,
+        ),
+        t0,
+        heightCm: 175,
+        weightKg: 75,
+      );
+
+      // Accosciata profonda ma busto molto inclinato in avanti (~68° > 45°)
+      analyzer.analyze(
+        _squatPose(
+          timestamp: t0.add(const Duration(milliseconds: 300)),
+          shoulderX: 340,
+          shoulderY: 300,
+          hipX: 190,
+          hipY: 360,
+          kneeX: 260,
+          kneeY: 380,
+          ankleX: 200,
+          ankleY: 510,
+        ),
+        t0.add(const Duration(milliseconds: 300)),
+        heightCm: 175,
+        weightKg: 75,
+      );
+
+      final event = analyzer.analyze(
+        _squatPose(
+          timestamp: t0.add(const Duration(milliseconds: 650)),
+          shoulderX: 200,
+          shoulderY: 100,
+          hipX: 200,
+          hipY: 250,
+          kneeX: 200,
+          kneeY: 380,
+          ankleX: 200,
+          ankleY: 510,
+        ),
+        t0.add(const Duration(milliseconds: 650)),
+        heightCm: 175,
+        weightKg: 75,
+      );
+
+      expect(event, isNotNull);
+      expect(event!.isValid, isFalse);
+      expect(event.maxTorsoLeanDeg, greaterThan(45.0));
+      expect(event.errorFeedback, 'Busto troppo inclinato in avanti');
+    });
   });
 }
