@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:impetus/core/ui_constants.dart';
 import 'package:impetus/features/auth/providers/auth_provider.dart';
 import 'package:impetus/features/auth/screens/register_screen.dart';
+import 'package:impetus/features/auth/widgets/auth_form_widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -27,7 +28,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_formKey.currentState!.validate()) {
       ref.read(authControllerProvider.notifier).signInWithEmailAndPassword(
             _emailController.text.trim(),
-            _passwordController.text.trim(),
+            _passwordController.text,
           );
     }
   }
@@ -39,14 +40,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       (previous, next) {
         if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
         next.whenOrNull(
-          error: (error, stackTrace) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(error.toString()),
-                backgroundColor: Colors.redAccent,
-              ),
-            );
-          },
+          error: (error, stackTrace) => showAuthErrorSnackBar(context, error),
         );
       },
     );
@@ -90,58 +84,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 50),
-                  TextFormField(
+                  AuthTextField(
                     controller: _emailController,
+                    labelText: 'Email',
+                    icon: Icons.email,
                     keyboardType: TextInputType.emailAddress,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon:
-                          Icon(Icons.email, color: UIConstants.primaryCyan),
-                    ),
-                    validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (trimmed.isEmpty || !trimmed.contains('@')) {
-                        return "Inserisci un'email valida";
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.email,
                   ),
                   const SizedBox(height: 20),
-                  TextFormField(
+                  AuthTextField(
                     controller: _passwordController,
+                    labelText: 'Password',
+                    icon: Icons.lock,
                     obscureText: true,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      prefixIcon:
-                          Icon(Icons.lock, color: UIConstants.primaryCyan),
-                    ),
-                    validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (trimmed.length < 6) {
-                        return 'La password deve avere almeno 6 caratteri';
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.password,
                   ),
                   const SizedBox(height: 40),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 55,
-                    child: ElevatedButton(
-                      onPressed: authState.isLoading ? null : _login,
-                      child: authState.isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.black,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text('ACCEDI'),
-                    ),
+                  AuthSubmitButton(
+                    label: 'ACCEDI',
+                    isLoading: authState.isLoading,
+                    onPressed: _login,
                   ),
                   const SizedBox(height: 20),
                   TextButton(

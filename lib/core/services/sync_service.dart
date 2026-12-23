@@ -28,24 +28,52 @@ class SyncService {
           .doc(user.uid)
           .set(payload, SetOptions(merge: true));
     } catch (e) {
-      debugPrint('SyncService Error [Profile]: $e');
+      debugPrint('Errore SyncService [Profilo]: $e');
     }
   }
 
-  static Future<String> fetchAllFromFirestore(Box<dynamic> profileBox) async {
-    if (Firebase.apps.isEmpty) return 'Firebase non configurato.';
+  static Future<void> syncWorkoutHistory(Box<dynamic> historyBox) async {
+    if (Firebase.apps.isEmpty || !historyBox.isOpen) return;
     final user = _auth.currentUser;
-    if (user == null) return 'ERRORE: Utente non loggato.';
-    if (user.isAnonymous) return 'GUEST: Sincronizzazione non necessaria.';
+    if (user == null || user.isAnonymous) return;
+
+    try {
+      final stringifiedData = <String, dynamic>{
+        for (final entry in historyBox.toMap().entries)
+          entry.key.toString(): entry.value,
+      };
+
+      await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('data')
+          .doc('history')
+          .set(
+        {
+          'records': stringifiedData,
+          'lastSync': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      debugPrint('Errore SyncService [Storico]: $e');
+    }
+  }
+
+  static Future<void> fetchAllFromFirestore(
+    Box<dynamic> profileBox,
+    Box<dynamic> historyBox,
+  ) async {
+    if (Firebase.apps.isEmpty) return;
+    final user = _auth.currentUser;
+    if (user == null || user.isAnonymous) return;
 
     final uid = user.uid;
 
     try {
       final profileDoc = await _firestore.collection('users').doc(uid).get();
-      if (_auth.currentUser?.uid != uid) {
-        return 'Sincronizzazione annullata per cambio account.';
-      }
-      if (profileDoc.exists && profileDoc.data() != null) {
+      if (_auth.currentUser?.uid != uid) return;
+      if (profileDoc.exists && profileDoc.data() != null && profileBox.isOpen) {
         final profileData = _sanitizeFirestoreData(profileDoc.data()!);
         profileData.remove('lastSync');
         profileData.remove('updatedAt');
@@ -53,12 +81,42 @@ class SyncService {
         await profileBox.clear();
         await profileBox.putAll(profileData);
         await profileBox.flush();
-        return 'Successo: profilo recuperato.';
       }
-      return 'Nessun dato remoto presente.';
+
+      final historyDoc = await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('data')
+          .doc('history')
+          .get();
+      if (_auth.currentUser?.uid != uid) return;
+      if (historyDoc.exists && historyDoc.data() != null) {
+        final docData = historyDoc.data()!;
+        if (docData['records'] is Map && historyBox.isOpen) {
+          final historyData = _sanitizeFirestoreData(
+            Map<String, dynamic>.from(docData['records'] as Map),
+          );
+          await historyBox.clear();
+          await historyBox.putAll(historyData);
+          await historyBox.flush();
+        }
+      }
     } catch (e) {
-      debugPrint('SyncService Fetch Error: $e');
-      return 'Errore recupero cloud: $e';
+      debugPrint('Errore lettura Firestore: $e');
+    }
+  }
+
+  static Future<void> clearLocalUserData(
+    Box<dynamic> profileBox,
+    Box<dynamic> historyBox,
+  ) async {
+    if (profileBox.isOpen) {
+      await profileBox.clear();
+      await profileBox.flush();
+    }
+    if (historyBox.isOpen) {
+      await historyBox.clear();
+      await historyBox.flush();
     }
   }
 
@@ -71,16 +129,11 @@ class SyncService {
     return sanitized;
   }
 
-  static dynamic _sanitizeValue(dynamic value) {
-    if (value is Timestamp) {
-      return value.toDate().toIso8601String();
-    } else if (value is DateTime) {
-      return value.toIso8601String();
-    } else if (value is Map) {
-      return _sanitizeFirestoreData(Map<String, dynamic>.from(value));
-    } else if (value is List) {
-      return value.map(_sanitizeValue).toList();
-    }
-    return value;
-  }
+  static dynamic _sanitizeValue(dynamic value) => switch (value) {
+        Timestamp() => value.toDate().toIso8601String(),
+        DateTime() => value.toIso8601String(),
+        Map() => _sanitizeFirestoreData(Map<String, dynamic>.from(value)),
+        List() => value.map(_sanitizeValue).toList(),
+        _ => value,
+      };
 }

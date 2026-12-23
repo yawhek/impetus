@@ -99,12 +99,10 @@ class SquatAnalyzer implements MovementAnalyzer<SquatRepEvent> {
     }
 
     if (kneeAngle > _standingAngleThreshold) return _completeRep();
-    if (_phase == SquatPhase.descending && kneeAngle < _bottomAngleThreshold) {
+    if (kneeAngle < _bottomAngleThreshold) {
       _phase = SquatPhase.bottom;
     } else if (_phase == SquatPhase.bottom && kneeAngle >= _bottomAngleThreshold + 5) {
       _phase = SquatPhase.ascending;
-    } else if (_phase == SquatPhase.ascending && kneeAngle < _bottomAngleThreshold) {
-      _phase = SquatPhase.bottom;
     }
     return null;
   }

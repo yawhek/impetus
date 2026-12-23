@@ -14,20 +14,123 @@ import 'package:impetus/features/auth/providers/auth_provider.dart';
 import 'package:impetus/features/auth/screens/login_screen.dart';
 import 'package:impetus/features/training/screens/training_page.dart';
 import 'package:impetus/firebase_options.dart';
-Future<HiveAesCipher> _initEncryptedHive() async {
+
+Future<bool> _hasExistingHiveBoxes() async =>
+    await Hive.boxExists('user_profile') ||
+    await Hive.boxExists('workout_history');
+
+Future<String?> _readHiveKeyWithRetry(FlutterSecureStorage secureStorage) async {
+  try {
+    return await secureStorage.read(key: 'hive_key');
+  } catch (e) {
+    debugPrint(
+      'Errore lettura keystore al cold start ($e), nuovo tentativo tra 150 ms...',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    return secureStorage.read(key: 'hive_key');
+  }
+}
+
+// Chiave di cifratura Hive salvata nello storage sicuro di sistema
+Future<({HiveAesCipher cipher, bool keystoreUnavailableWithExistingData})>
+    _initEncryptedHive() async {
   await Hive.initFlutter();
+
   const secureStorage = FlutterSecureStorage();
   try {
-    final existing = await secureStorage.read(key: 'hive_key');
-    if (existing != null) {
-      return HiveAesCipher(base64Url.decode(existing));
+    final encryptionKeyString = await _readHiveKeyWithRetry(secureStorage);
+
+    if (encryptionKeyString != null) {
+      try {
+        final decodedKey = base64Url.decode(encryptionKeyString);
+        if (decodedKey.length == 32) {
+          return (
+            cipher: HiveAesCipher(decodedKey),
+            keystoreUnavailableWithExistingData: false,
+          );
+        }
+        debugPrint(
+          'Chiave Hive non valida (${decodedKey.length} byte invece di 32).',
+        );
+      } on FormatException catch (e) {
+        debugPrint('Formato chiave Hive in keystore non valido: $e');
+      }
     }
+
+    if (await _hasExistingHiveBoxes()) {
+      debugPrint(
+        'ATTENZIONE: Box .hive locali già presenti ma nessuna chiave valida in keystore; '
+        'rigenerazione della chiave.',
+      );
+    }
+
     final key = Hive.generateSecureKey();
     await secureStorage.write(key: 'hive_key', value: base64UrlEncode(key));
-    return HiveAesCipher(key);
+    return (
+      cipher: HiveAesCipher(key),
+      keystoreUnavailableWithExistingData: false,
+    );
   } catch (e) {
-    debugPrint('Errore lettura keystore Hive: $e');
-    return HiveAesCipher(Hive.generateSecureKey());
+    if (await _hasExistingHiveBoxes()) {
+      // Non sovrascrivere la chiave su keystore se i box esistono già: un errore
+      // transitorio del keystore non deve distruggere irreversibilmente i dati cifrati.
+      debugPrint(
+        'ERRORE CRITICO KEYSTORE: lettura fallita dopo retry ($e) con box .hive esistenti. '
+        'La chiave "hive_key" NON viene sovrascritta.',
+      );
+      return (
+        cipher: HiveAesCipher(Hive.generateSecureKey()),
+        keystoreUnavailableWithExistingData: true,
+      );
+    }
+
+    debugPrint('Ripristino chiave Hive dopo errore storage: $e');
+    final fallbackKey = Hive.generateSecureKey();
+    try {
+      await secureStorage.write(
+        key: 'hive_key',
+        value: base64UrlEncode(fallbackKey),
+      );
+    } catch (writeErr) {
+      debugPrint('Scrittura chiave fallback Hive fallita: $writeErr');
+    }
+    return (
+      cipher: HiveAesCipher(fallbackKey),
+      keystoreUnavailableWithExistingData: false,
+    );
+  }
+}
+
+Future<Box<dynamic>> _openBoxSafe(
+  String name,
+  HiveAesCipher cipher, {
+  bool preserveExistingOnKeystoreError = false,
+}) async {
+  if (preserveExistingOnKeystoreError) {
+    debugPrint(
+      'Apertura archivio temporaneo "${name}_recovery" per preservare "$name.hive".',
+    );
+    return Hive.openBox<dynamic>('${name}_recovery', encryptionCipher: cipher);
+  }
+
+  try {
+    return await Hive.openBox<dynamic>(name, encryptionCipher: cipher);
+    // HiveError estende Error nel package hive: intercettazione necessaria per box corrotti.
+    // ignore: avoid_catching_errors
+  } on HiveError catch (e) {
+    debugPrint(
+      'HiveError su box "$name" (archivio corrotto o chiave non valida), '
+      'rigenero archivio locale: $e',
+    );
+    try {
+      await Hive.deleteBoxFromDisk(name);
+    } catch (deleteError) {
+      debugPrint('Impossibile eliminare box "$name" da disco: $deleteError');
+    }
+    return Hive.openBox<dynamic>(name, encryptionCipher: cipher);
+  } catch (e) {
+    debugPrint('Errore inatteso apertura box "$name": $e');
+    rethrow;
   }
 }
 
@@ -49,10 +152,19 @@ Future<void> main() async {
   }
 
   final hiveInit = await _initEncryptedHive();
-  final openedProfileBox =
-      await Hive.openBox<dynamic>('user_profile', encryptionCipher: hiveInit);
-  final openedHistoryBox =
-      await Hive.openBox<dynamic>('workout_history', encryptionCipher: hiveInit);
+  final openedProfileBox = await _openBoxSafe(
+    'user_profile',
+    hiveInit.cipher,
+    preserveExistingOnKeystoreError:
+        hiveInit.keystoreUnavailableWithExistingData,
+  );
+  final openedHistoryBox = await _openBoxSafe(
+    'workout_history',
+    hiveInit.cipher,
+    preserveExistingOnKeystoreError:
+        hiveInit.keystoreUnavailableWithExistingData,
+  );
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -136,6 +248,7 @@ class AuthWrapper extends ConsumerWidget {
         }
         await SyncService.fetchAllFromFirestore(
           ref.read(profileBoxProvider),
+          ref.read(historyBoxProvider),
         );
       });
     });
@@ -144,32 +257,29 @@ class AuthWrapper extends ConsumerWidget {
     final isGuest = ref.watch(isGuestProvider);
 
     if (isGuest) {
-      return const MainScreen();
+      return const TrainingPage();
     }
 
     return authState.when(
-      data: (user) => user != null ? const MainScreen() : const LoginScreen(),
+      data: (user) => user != null ? const TrainingPage() : const LoginScreen(),
       loading: () => const Scaffold(
         backgroundColor: UIConstants.deepBlack,
         body: Center(
           child: CircularProgressIndicator(color: UIConstants.primaryCyan),
         ),
       ),
-      error: (e, trace) => Scaffold(
-        backgroundColor: UIConstants.deepBlack,
-        body: Center(
-          child: Text('Errore: $e', style: const TextStyle(color: Colors.red)),
-        ),
-      ),
+      error: (e, trace) {
+        debugPrint('Errore stato autenticazione: $e');
+        return const Scaffold(
+          backgroundColor: UIConstants.deepBlack,
+          body: Center(
+            child: Text(
+              "Errore di autenticazione. Riavvia l'app o riprova.",
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        );
+      },
     );
-  }
-}
-
-class MainScreen extends StatelessWidget {
-  const MainScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const TrainingPage();
   }
 }

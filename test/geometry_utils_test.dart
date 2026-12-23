@@ -20,5 +20,23 @@ void main() {
       );
       expect(GeometryUtils.calculateAnglePoints(knee, knee, knee), 0);
     });
+
+    test('calcola correttamente angoli 3D con profondita sull asse Z e casi degeneri',
+        () {
+      const shoulder = NormalizedPoint3D(x: 0, y: 0);
+      const elbow = NormalizedPoint3D(x: 0, y: 100);
+      const wristForward = NormalizedPoint3D(x: 0, y: 100, z: -100);
+      const wristExtended = NormalizedPoint3D(x: 0, y: 200);
+
+      expect(
+        GeometryUtils.calculateAngle3DPoints(shoulder, elbow, wristForward),
+        closeTo(90, 0.01),
+      );
+      expect(
+        GeometryUtils.calculateAngle3DPoints(shoulder, elbow, wristExtended),
+        closeTo(180, 0.01),
+      );
+      expect(GeometryUtils.calculateAngle3DPoints(elbow, elbow, elbow), 0);
+    });
   });
 }

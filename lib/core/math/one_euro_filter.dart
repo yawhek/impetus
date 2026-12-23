@@ -55,14 +55,22 @@ class OneEuroFilter {
 
     final now = timestampSeconds ??
         (DateTime.now().microsecondsSinceEpoch / 1000000.0);
+    if (!now.isFinite) {
+      return _xFilter.isInitialized ? _xFilter.s : value;
+    }
 
-    if (_lastTime == null) {
+    if (_lastTime == null || now - _lastTime! > 0.5) {
+      // Prima acquisizione o rientro da occlusione prolungata (> 0.5 s): reset filtro anti-picchi
+      if (_lastTime != null) reset();
       _lastTime = now;
       _prevRawValue = value;
       return _xFilter.filter(value);
     }
 
     final dt = now - _lastTime!;
+    if (dt <= 0.0) {
+      return _xFilter.isInitialized ? _xFilter.s : value;
+    }
     _lastTime = now;
 
     final dx = (value - (_prevRawValue ?? value)) / dt;

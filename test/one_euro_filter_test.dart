@@ -71,5 +71,25 @@ void main() {
       expect(recovered.isFinite, isTrue);
       expect(recovered, greaterThan(50));
     });
+
+    test('esegue reset automatico dopo occlusione prolungata (dt > 0.5 s)', () {
+      final filter = OneEuroFilter(minCutoff: 0.8, beta: 0.01);
+      filter.filter(10, 0);
+      filter.filter(10, 0.033);
+
+      // Dopo >0.5s lo stato deve azzerarsi e riagganciarsi immediatamente al nuovo valore
+      final afterGap = filter.filter(250, 0.70);
+      expect(afterGap, 250);
+    });
+
+    test('gestisce timestampSeconds non finiti senza corrompere lo stato', () {
+      final filter = OneEuroFilter();
+      expect(filter.filter(50, 0.033), 50);
+      expect(filter.filter(80, double.nan), 50);
+
+      final recovered = filter.filter(52, 0.066);
+      expect(recovered.isFinite, isTrue);
+      expect(recovered, greaterThan(50));
+    });
   });
 }

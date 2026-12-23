@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:impetus/core/ui_constants.dart';
 import 'package:impetus/features/auth/providers/auth_provider.dart';
+import 'package:impetus/features/auth/widgets/auth_form_widgets.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -28,7 +29,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (_formKey.currentState!.validate()) {
       ref.read(authControllerProvider.notifier).signUpWithEmailAndPassword(
             _emailController.text.trim(),
-            _passwordController.text.trim(),
+            _passwordController.text,
           );
     }
   }
@@ -40,14 +41,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       (previous, next) {
         if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
         next.whenOrNull(
-          error: (error, stackTrace) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(error.toString()),
-                backgroundColor: Colors.redAccent,
-              ),
-            );
-          },
+          error: (error, stackTrace) => showAuthErrorSnackBar(context, error),
           data: (_) {
             if ((previous?.isLoading ?? false) &&
                 mounted &&
@@ -96,78 +90,39 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 50),
-                  TextFormField(
+                  AuthTextField(
                     controller: _emailController,
+                    labelText: 'Email',
+                    icon: Icons.email,
                     keyboardType: TextInputType.emailAddress,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon:
-                          Icon(Icons.email, color: UIConstants.primaryCyan),
-                    ),
-                    validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (trimmed.isEmpty || !trimmed.contains('@')) {
-                        return "Inserisci un'email valida";
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.email,
                   ),
                   const SizedBox(height: 20),
-                  TextFormField(
+                  AuthTextField(
                     controller: _passwordController,
+                    labelText: 'Password',
+                    icon: Icons.lock,
                     obscureText: true,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      prefixIcon:
-                          Icon(Icons.lock, color: UIConstants.primaryCyan),
-                    ),
-                    validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (trimmed.length < 6) {
-                        return 'La password deve avere almeno 6 caratteri';
-                      }
-                      return null;
-                    },
+                    validator: AuthValidators.password,
                   ),
                   const SizedBox(height: 20),
-                  TextFormField(
+                  AuthTextField(
                     controller: _confirmPasswordController,
+                    labelText: 'Conferma Password',
+                    icon: Icons.lock_outline,
                     obscureText: true,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      labelText: 'Conferma Password',
-                      prefixIcon: Icon(
-                        Icons.lock_outline,
-                        color: UIConstants.primaryCyan,
-                      ),
-                    ),
                     validator: (value) {
-                      if ((value?.trim() ?? '') !=
-                          _passwordController.text.trim()) {
+                      if ((value ?? '') != _passwordController.text) {
                         return 'Le password non coincidono';
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 40),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 55,
-                    child: ElevatedButton(
-                      onPressed: authState.isLoading ? null : _register,
-                      child: authState.isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.black,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text('CREA ACCOUNT'),
-                    ),
+                  AuthSubmitButton(
+                    label: 'CREA ACCOUNT',
+                    isLoading: authState.isLoading,
+                    onPressed: _register,
                   ),
                 ],
               ),

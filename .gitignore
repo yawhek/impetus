@@ -46,7 +46,17 @@ app.*.map.json
 firebase.json
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
+*.jks
+*.keystore
+key.properties
 
 # IDE
 .vscode/*
 !.vscode/launch.json
+
+# Tesi PoliBa (file di lavoro redazionali)
+tesi_poliba/
+
+# Cartelle temporanee e report copertura test
+scratch/
+coverage/
